@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-AO"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Verificar convites</title>
+<style>
+:root{--bg:#F3EEE2;--card:#FBF8F0;--ink:#2F2E21;--muted:#6B6650;--line:#D9D2BC;--ok:#2E6B3A;--ok-bg:#DDEBD9;--bad:#9B2A2A;--bad-bg:#F3D9D6;--wait:#EDE8D6}
+@media (prefers-color-scheme:dark){:root{--bg:#1D1C14;--card:#292819;--ink:#F0EBDB;--muted:#B5AF94;--line:#4A472F;--ok:#8FD19A;--ok-bg:#243A27;--bad:#FF9C94;--bad-bg:#47221F;--wait:#33311F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0}
+#sum{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:18px}
+#sum b{font-size:22px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#grid div{text-align:center;padding:10px 0;border-radius:8px;background:var(--wait);border:1px solid var(--line);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+#grid .ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+#grid .bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.p{margin:0;color:var(--muted);font-size:15px}
+</style></head><body><main>
+<h1>Verificar os 100 convites</h1>
+<p class="p">Esta página abre cada convite (001 a 100) e vê se existe e se mostra o número certo. Verde = está bom. Vermelho = falta ou está errado.</p>
+<div id="sum">A verificar… <b id="done">0</b> de 100</div>
+<div id="grid"></div>
+<p class="p" id="miss"></p>
+<script>
+(function(){
+  var g=document.getElementById('grid'),cells={},ok=0,bad=[],done=0;
+  function pad(n){return ('00'+n).slice(-3);}
+  for(var i=1;i<=100;i++){var d=document.createElement('div');d.textContent=pad(i);g.appendChild(d);cells[i]=d;}
+  function fin(n,good){
+    done++;document.getElementById('done').textContent=done;
+    cells[n].className=good?'ok':'bad';
+    if(good)ok++;else bad.push(pad(n));
+    if(done===100){
+      bad.sort();
+      document.getElementById('sum').innerHTML='<b>'+ok+'</b> de 100 estão bons.'+(bad.length?' <b>'+bad.length+'</b> com problema.':' Está tudo certo.');
+      document.getElementById('miss').textContent=bad.length?'Têm de ser carregados de novo: '+bad.join(', ')+'.':'';
+    }
+  }
+  function check(n){
+    var p=pad(n);
+    fetch(p,{cache:'no-store'}).then(function(r){
+      if(!r.ok)throw 0;return r.text();
+    }).then(function(t){
+      fin(n,t.indexOf('id="ticket"')>-1 && t.indexOf('>'+p+'</p>')>-1);
+    }).catch(function(){fin(n,false);});
+  }
+  var q=[];for(var i=1;i<=100;i++)q.push(i);
+  function next(){var n=q.shift();if(!n)return;
+    var p=pad(n);
+    fetch(p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){
+      fin(n,t.indexOf('id="ticket"')>-1&&t.indexOf('>'+p+'</p>')>-1);next();
+    }).catch(function(){fin(n,false);next();});}
+  for(var k=0;k<5;k++)next();
+})();
+</script></main></body></html>
